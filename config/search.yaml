@@ -28,6 +28,11 @@ boards:
 
 use_arbeitnow: true
 
+# Plain pages to watch for new HiWi / Tutor / Werkstudent links (e.g. a chair's
+# "Offene Stellen" page at LMU or TUM). Paste the page URL you check by hand.
+watch_pages:
+  # - {url: "https://<lehrstuhl-seite>/offene-stellen", label: "LMU Lehrstuhl XY"}
+
 # Big Munich-area employers get a bonus (preference: no small companies)
 big_companies:
   - Siemens
@@ -76,6 +81,7 @@ scoring:
     intern: 25
     internship: 25
     hiwi: 25
+    tutor: 25
     hilfskraft: 25
     studentische: 25
     abschlussarbeit: -40   # thesis offers — she already has a BA topic

@@ -28,6 +28,9 @@ def discover(cfg: dict, days: int = 14, verbose: bool = True) -> list[Job]:
             angebotsart=kind, veroeffentlichtseit=days)
     for b in cfg.get("boards", []) or []:
         run(f"Board: {b.get('company') or b['spec']}", sources.fetch_board, b["spec"], b.get("company", ""))
+    from .sources.watch import watch_page
+    for w in cfg.get("watch_pages", []) or []:
+        run(f"Seite: {w['label']}", watch_page, w["url"], w["label"])
     if cfg.get("use_arbeitnow"):
         run("Arbeitnow (München/Remote)", sources.search_arbeitnow)
     return dedup(jobs)
@@ -44,7 +47,7 @@ def dedup(jobs: list[Job]) -> list[Job]:
 
 def is_local(job: Job, cfg: dict) -> bool:
     """Board feeds are global; keep Munich-area or remote/Germany-wide roles."""
-    if job.source in ("arbeitsagentur",):
+    if job.source == "arbeitsagentur" or job.source.startswith("watch:"):
         return True
     loc = job.location.lower()
     keys = ("münchen", "munich", "muenchen", "garching", "unterschleißheim", "ismaning",

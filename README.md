@@ -50,6 +50,8 @@ python -m jobagent status 3fa2b1c9 interview
 python -m jobagent detect https://jobs.lever.co/xyz   # 查看某个官网用的是哪种系统
 python -m jobagent report
 python -m jobagent mail --days 7           # 读 Gmail，自动把拒信/面试邀请/确认邮件更新到状态里
+python -m jobagent followup --draft        # 投递 14 天以上没回音的岗位 + 德语跟进邮件草稿（不会自动发送）
+python -m jobagent prep 3fa2b1c9           # 生成面试准备包：可能被问的问题、STAR 回答、反问清单
 ```
 
 `mail` 需要 Gmail 应用专用密码（Google 账号 → 安全 → 两步验证 → 应用专用密码）：
@@ -63,7 +65,8 @@ python -m jobagent mail --days 7           # 读 Gmail，自动把拒信/面试�
 
 ## 配置
 
-- `config/search.yaml`：搜索关键词、搜索半径、大公司名单、打分权重、额外的公司官网
+- `config/search.yaml`：搜索关键词、搜索半径、大公司名单、打分权重、额外的公司官网，以及 `watch_pages`（要监控的教席 HiWi 招聘页面）
+- `config/answers.yaml`：申请表常见问题的标准答案（复制 `answers.example.yaml` 后填写）。投递助手遇到匹配的问题会自动填入，留空的问题永远不会自动填
 - `config/profile.yaml`：个人信息（只写真实情况）
 
 ## 测试

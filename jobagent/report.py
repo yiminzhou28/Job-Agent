@@ -45,6 +45,14 @@ def build_report(tracker: Tracker, path: Path, limit: int = 300) -> Path:
             f"<td>{html.escape(r['company'])}</td><td>{html.escape(r['location'] or '')}</td>"
             f"<td><span class=pill>{r['status']}</span><br><code>{r['uid'][:8]}</code></td></tr>")
     stat_html = "".join(f"<div class=stat><b>{n}</b>{s}</div>" for s, n in sorted(stats.items()))
+    applied = sum(stats.get(s, 0) for s in ("applied", "interview", "offer", "rejected"))
+    interviews = sum(stats.get(s, 0) for s in ("interview", "offer"))
+    interviews += tracker.conn.execute(
+        "SELECT COUNT(DISTINCT j.uid) FROM jobs j JOIN events e ON e.uid LIKE substr(j.uid,1,8) || '%' "
+        "WHERE e.status='interview' AND j.status='rejected'").fetchone()[0]
+    rate = f"{interviews / applied:.0%}" if applied else "–"
+    stat_html += (f"<div class=stat><b>{applied} → {interviews} → {stats.get('offer', 0)}</b>"
+                  f"Beworben → Interview → Angebot ({rate})</div>")
     doc = f"""<!doctype html><html lang=de><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Job Agent</title><style>{CSS}</style>
 <main><h1>Job Agent</h1><div class=sub>Stand {datetime.now():%d.%m.%Y %H:%M} · sortiert nach Fit-Score</div>

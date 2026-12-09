@@ -108,6 +108,32 @@ def cmd_mail(a):
     cmd_report(a, quiet=True)
 
 
+def cmd_followup(a):
+    from .followup import due_followups, draft
+    prof = config.profile().get("personal", {})
+    name = f"{prof.get('first_name', '')} {prof.get('last_name', '')}".strip()
+    items = due_followups(_tracker())
+    if not items:
+        print("Nichts nachzufassen.")
+    for it in items:
+        flag = "  (wahrscheinlich keine Antwort mehr)" if it["ghosted"] else ""
+        print(f"\n{it['uid'][:8]}  {it['company']} – {it['title']}  · {it['days']} Tage{flag}")
+        if a.draft:
+            print(draft(it, name))
+
+
+def cmd_prep(a):
+    from .prep import interview_pack
+    r = _tracker().get(a.uid)
+    if not r:
+        sys.exit("nicht gefunden")
+    text = interview_pack(_row_to_job(r), config.profile())
+    out = config.OUTPUT / "interviews" / f"{r['company'][:30]} {r['title'][:40]}.md".replace("/", "-")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(text + f"\n\n→ {out}")
+
+
 def cmd_stats(a):
     for s, n in sorted(_tracker().stats().items()):
         print(f"{s:<14}{n}")
@@ -145,6 +171,10 @@ def main(argv=None):
     s = sub.add_parser("stats"); s.set_defaults(f=cmd_stats)
     s = sub.add_parser("mail", help="Gmail lesen und Status (Absage/Interview/…) automatisch aktualisieren")
     s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
+    s = sub.add_parser("followup", help="Bewerbungen ohne Antwort seit 14+ Tagen (+ Entwurf zum Nachfassen)")
+    s.add_argument("--draft", action="store_true"); s.set_defaults(f=cmd_followup)
+    s = sub.add_parser("prep", help="Interview-Vorbereitungspaket erzeugen")
+    s.add_argument("uid"); s.set_defaults(f=cmd_prep)
 
     a = p.parse_args(argv)
     a.f(a)

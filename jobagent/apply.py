@@ -97,7 +97,9 @@ def has_captcha(page) -> bool:
 
 def fill_page(page, profile: dict, files: dict[str, Path]) -> list[str]:
     """Fill what we can on the current page. Returns a log of actions."""
+    from .answers import load_answers, answer_for
     values = _values(profile)
+    bank = load_answers()
     log: list[str] = []
     inputs = page.locator("input:not([type=hidden]):not([type=submit]):not([type=button]), textarea")
     descs = inputs.evaluate_all(_DESCRIBE_JS)
@@ -119,6 +121,11 @@ def fill_page(page, profile: dict, files: dict[str, Path]) -> list[str]:
             if key and values.get(key) and not el.input_value():
                 el.fill(str(values[key]))
                 log.append(f"filled {key}")
+            elif not key and not el.input_value() and not re.search(r"passwort|password", desc, re.I):
+                ans = answer_for(desc.split(" | ")[0] or desc, bank)
+                if ans:
+                    el.fill(ans)
+                    log.append(f"answered: {desc.split(' | ')[0][:50]}")
         except Exception as e:  # a single odd field must not stop the run
             log.append(f"skip field ({e.__class__.__name__})")
     return log

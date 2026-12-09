@@ -1,0 +1,22 @@
+# Copy to config/answers.yaml (git-ignored) and fill in YOUR real answers once.
+# The apply assistant fills a form question when its label matches one of the
+# patterns (regex, case-insensitive). Leave an answer empty to never auto-fill it.
+
+- patterns: ["arbeitserlaubnis", "work permit", "aufenthalts", "right to work", "visa"]
+  answer: ""          # your own wording, e.g. what your residence permit allows
+- patterns: ["wochenstunden", "hours per week", "stunden pro woche", "wöchentliche arbeitszeit"]
+  answer: "bis zu 20 Stunden pro Woche während der Vorlesungszeit, in den Semesterferien auch mehr"
+- patterns: ["eintritt", "start date", "verfügbar ab", "available from", "frühestmögliche"]
+  answer: "01.03.2027"
+- patterns: ["gehalt", "salary", "vergütung", "compensation"]
+  answer: "nach Vereinbarung"
+- patterns: ["wie (sind|bist) (sie|du) auf", "how did you hear", "aufmerksam geworden"]
+  answer: "Karriereseite des Unternehmens"
+- patterns: ["immatrikul", "enrolled", "eingeschrieben"]
+  answer: "Ja, ich bin an der LMU München immatrikuliert; die Immatrikulation ist für die gesamte Dauer gesichert."
+- patterns: ["studiengang", "field of study", "degree program"]
+  answer: "Informatik (B.Sc.), Anwendungsfach Statistik"
+- patterns: ["hochschule", "universität", "university"]
+  answer: "Ludwig-Maximilians-Universität München"
+- patterns: ["sprachkenntnisse", "languages", "deutschkenntnisse"]
+  answer: "Chinesisch (Muttersprache), Deutsch (verhandlungssicher), Englisch (fließend), Japanisch (gut)"
