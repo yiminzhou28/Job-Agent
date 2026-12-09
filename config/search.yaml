@@ -73,6 +73,25 @@ big_companies:
   - Max-Planck
   - DLR
   - TÜV SÜD
+  # Luxembourg
+  - ICBC
+  - Bank of China
+  - China Construction Bank
+  - BGL BNP Paribas
+  - Spuerkeess
+  - BCEE
+  - Banque Internationale
+  - European Investment Bank
+  - SES
+  - ArcelorMittal
+  - Goodyear
+  - Ferrero
+  - Clearstream
+  - State Street
+  - J.P. Morgan
+  - RTL Group
+  - POST Luxembourg
+  - Cargolux
 
 scoring:
   min_score: 35          # below this, hidden from the shortlist

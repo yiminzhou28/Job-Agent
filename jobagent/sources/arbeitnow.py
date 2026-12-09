@@ -35,6 +35,6 @@ def search_arbeitnow(max_pages: int = 5, city_filter: str = "münchen") -> list[
             break
         out.extend(batch)
     if city_filter:
-        keys = {city_filter.lower(), "munich", "muenchen", "münchen"}
+        keys = {city_filter.lower(), "munich", "muenchen", "münchen", "luxembourg", "luxemburg"}
         out = [j for j in out if any(k in j.location.lower() for k in keys) or j.extra.get("remote")]
     return out

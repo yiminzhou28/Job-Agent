@@ -41,7 +41,7 @@ def discover(cfg: dict, days: int = 14, verbose: bool = True) -> list[Job]:
     for w in cfg.get("watch_pages", []) or []:
         run(f"Seite: {w['label']}", watch_page, w["url"], w["label"])
     if cfg.get("use_arbeitnow"):
-        run("Arbeitnow (München/Remote)", sources.search_arbeitnow)
+        run("Arbeitnow (München/Luxemburg/Remote)", sources.search_arbeitnow)
     return dedup(jobs)
 
 
@@ -59,7 +59,8 @@ def is_local(job: Job, cfg: dict) -> bool:
     if job.source == "arbeitsagentur" or job.source.startswith("watch:"):
         return True
     loc = job.location.lower()
-    keys = ("münchen", "munich", "muenchen", "garching", "unterschleißheim", "ismaning",
+    keys = ("luxembourg", "luxemburg", "kirchberg", "esch-sur-alzette", "belval", "bertrange",
+            "münchen", "munich", "muenchen", "garching", "unterschleißheim", "ismaning",
             "unterföhring", "planegg", "martinsried", "oberpfaffenhofen", "ottobrunn",
             "remote", "germany", "deutschland")
     return any(k in loc for k in keys) or bool(job.extra.get("remote"))
