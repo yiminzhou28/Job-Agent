@@ -37,6 +37,28 @@ def parse_search(data: dict) -> list[Job]:
     return jobs
 
 
+_working_version: list[str] = []
+
+
+def _search(params: dict) -> dict:
+    """The BA moves its search endpoint between versions (v6 current, v4 older).
+    Try the newest first and remember which one answers."""
+    from ..http import SourceBlocked
+    versions = _working_version or ["v6", "v5", "v4"]
+    last_err: Exception | None = None
+    for v in versions:
+        try:
+            data = get_json(f"{BASE}/pc/{v}/jobs", params=params, headers=HEADERS)
+            if not _working_version:
+                _working_version.append(v)
+            return data
+        except SourceBlocked as e:
+            last_err = e
+        except Exception as e:  # 404 etc. for a retired version
+            last_err = e
+    raise last_err or RuntimeError("Arbeitsagentur nicht erreichbar")
+
+
 def search_arbeitsagentur(was: str, wo: str = "München", umkreis: int = 30,
                           angebotsart: str = "arbeit", veroeffentlichtseit: int = 14,
                           max_pages: int = 3, size: int = 50) -> list[Job]:
@@ -47,7 +69,7 @@ def search_arbeitsagentur(was: str, wo: str = "München", umkreis: int = 30,
             "angebotsart": ANGEBOTSART.get(angebotsart, 1),
             "veroeffentlichtseit": veroeffentlichtseit, "pav": "false",
         }
-        data = get_json(f"{BASE}/pc/v4/jobs", params=params, headers=HEADERS)
+        data = _search(params)
         batch = parse_search(data)
         out.extend(batch)
         total = int(data.get("maxErgebnisse", 0) or 0)
