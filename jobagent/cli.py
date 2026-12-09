@@ -160,6 +160,19 @@ def cmd_agent(a):
     cmd_report(a, quiet=True)
 
 
+def cmd_debug_ba(a):
+    """Print the raw shape of one Arbeitsagentur result (for fixing parsers)."""
+    from .sources.arbeitsagentur import _search, _job_list, parse_search
+    data = _search({"was": "Informatik", "wo": "München", "umkreis": 30, "angebotsart": 34,
+                    "page": 1, "size": 2, "pav": "false"})
+    items = _job_list(data)
+    print("Top-level:", list(data.keys()) if isinstance(data, dict) else type(data))
+    if items:
+        print("Felder eines Treffers:", json.dumps(items[0], ensure_ascii=False, indent=1)[:2500])
+    for j in parse_search(data):
+        print("→ geparst:", j.title, "|", j.company, "|", j.location, "|", j.extra.get("refnr"))
+
+
 def cmd_stats(a):
     for s, n in sorted(_tracker().stats().items()):
         print(f"{s:<14}{n}")
@@ -195,6 +208,8 @@ def main(argv=None):
     s = sub.add_parser("detect", help="erkennt das Bewerbungssystem einer Karriere-URL")
     s.add_argument("url"); s.set_defaults(f=cmd_detect)
     s = sub.add_parser("stats"); s.set_defaults(f=cmd_stats)
+    s = sub.add_parser("debug-ba", help="Rohdaten eines Arbeitsagentur-Treffers anzeigen")
+    s.set_defaults(f=cmd_debug_ba)
     s = sub.add_parser("mail", help="Gmail lesen und Status (Absage/Interview/…) automatisch aktualisieren")
     s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
     s = sub.add_parser("followup", help="Bewerbungen ohne Antwort seit 14+ Tagen (+ Entwurf zum Nachfassen)")
