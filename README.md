@@ -1,3 +1,5 @@
+**English** | [中文](README.zh-CN.md)
+
 # Job-Agent
 
 An AI agent that runs my student job search in Munich end to end: it finds Werkstudent, internship and HiWi openings across several sources, ranks them against my profile, writes tailored cover letters, pre-fills application forms, and keeps track of every application by reading recruiter replies from my inbox.
