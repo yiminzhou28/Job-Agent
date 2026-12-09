@@ -224,4 +224,5 @@ scoring:
     - extremely fast-paced
   good_hourly_wage: 18     # Werkstudent €/h considered good
   big_company_bonus: 15
+  small_company_penalty: 15   # set to 0 to stop preferring large employers
   language_cross_bonus: 10   # specialist role that ALSO wants Chinese/Japanese

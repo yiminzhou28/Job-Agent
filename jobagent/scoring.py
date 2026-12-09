@@ -73,6 +73,9 @@ def rule_score(job: Job, cfg: dict) -> Job:
     if any(b.lower() in comp for b in cfg.get("big_companies", [])):
         score += sc.get("big_company_bonus", 0)
         reasons.append("big company")
+    elif sc.get("small_company_penalty"):
+        score -= sc["small_company_penalty"]
+        reasons.append("not on big-company list")
 
     if any(_contains(body, l) for l in LANG_WORDS) and any(_contains(body, s) for s in SPECIALIST_WORDS):
         score += sc.get("language_cross_bonus", 0)

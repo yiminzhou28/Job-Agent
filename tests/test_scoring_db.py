@@ -102,3 +102,9 @@ def test_growth_travel_and_long_hours():
     assert any(r.startswith("active") for r in travel.score_reasons)
     on_call = rule_score(J("Werkstudent Data", desc="Rufbereitschaft nach Absprache"), CFG)
     assert on_call.score == plain.score  # on-call alone is not penalised
+
+
+def test_small_company_penalty():
+    big = rule_score(J("Werkstudent Data", "Siemens AG"), CFG)
+    small = rule_score(J("Werkstudent Data", "Tiny Startup GmbH"), CFG)
+    assert big.score - small.score == CFG["scoring"]["big_company_bonus"] + CFG["scoring"]["small_company_penalty"]

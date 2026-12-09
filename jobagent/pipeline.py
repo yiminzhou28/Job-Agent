@@ -69,7 +69,11 @@ def is_local(job: Job, cfg: dict) -> bool:
 def run_pipeline(cfg: dict, profile: dict, tracker: Tracker, days: int = 14,
                  use_llm: bool = False, details_top: int = 40) -> dict:
     print("Suche läuft …")
-    jobs = [j for j in discover(cfg, days=days) if is_local(j, cfg)]
+    # drop rows an older parser stored without title/company
+    tracker.conn.execute("DELETE FROM jobs WHERE trim(coalesce(title,''))='' AND trim(coalesce(company,''))=''")
+    tracker.conn.commit()
+    jobs = [j for j in discover(cfg, days=days)
+            if is_local(j, cfg) and (j.title.strip() or j.company.strip())]
     for j in jobs:
         rule_score(j, cfg)
     jobs.sort(key=lambda j: j.score, reverse=True)
