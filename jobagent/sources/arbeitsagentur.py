@@ -114,7 +114,7 @@ def search_arbeitsagentur(was: str, wo: str = "München", umkreis: int = 30,
         }
         data = _search(params)
         batch = parse_search(data)
-        if not batch and page == 1 and data:
+        if not batch and page == 1 and data and _total(data) > 0:
             keys = list(data.keys())[:12] if isinstance(data, dict) else type(data).__name__
             print(f"    (0 Treffer für '{was}'; Antwortfelder: {keys})")
         out.extend(batch)

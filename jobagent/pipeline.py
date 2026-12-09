@@ -26,7 +26,14 @@ def discover(cfg: dict, days: int = 14, verbose: bool = True) -> list[Job]:
         ql = q.lower()
         kind = ("praktikum" if ql.startswith(("praktikum", "werkstudent", "hilfswissenschaftler"))
                 else "arbeit")
-        run(f"Arbeitsagentur: {q}", sources.search_arbeitsagentur, q, wo=city, umkreis=radius,
+        # Category 34 already means Praktikum/Werkstudent, so the word itself
+        # in the search text only narrows results to titles containing it.
+        term = q
+        if kind == "praktikum":
+            for w in ("Werkstudent ", "Praktikum "):
+                if q.startswith(w):
+                    term = q[len(w):]
+        run(f"Arbeitsagentur: {q}", sources.search_arbeitsagentur, term, wo=city, umkreis=radius,
             angebotsart=kind, veroeffentlichtseit=days)
     for b in cfg.get("boards", []) or []:
         run(f"Board: {b.get('company') or b['spec']}", sources.fetch_board, b["spec"], b.get("company", ""))
