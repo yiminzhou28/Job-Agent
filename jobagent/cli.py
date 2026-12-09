@@ -147,6 +147,12 @@ def cmd_daily(a):
     cmd_followup(a)
 
 
+def cmd_go(a):
+    from .batch import run_batch
+    run_batch(_tracker(), top=a.top, search_first=not a.no_search, open_forms=not a.letters_only)
+    cmd_report(a, quiet=True)
+
+
 def cmd_agent(a):
     from .agent import run_agent
     goal = " ".join(a.goal) or input("Ziel: ")
@@ -193,7 +199,12 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
     s = sub.add_parser("followup", help="Bewerbungen ohne Antwort seit 14+ Tagen (+ Entwurf zum Nachfassen)")
     s.add_argument("--draft", action="store_true"); s.set_defaults(f=cmd_followup)
-    s = sub.add_parser("agent", help="Ziel in eigenen Worten: der Agent entscheidet selbst, welche Schritte nötig sind")
+    s = sub.add_parser("go", help="Ein Durchlauf: suchen → filtern → Anschreiben → Bewerbungen nacheinander öffnen")
+    s.add_argument("--top", type=int, default=10)
+    s.add_argument("--no-search", action="store_true", help="nur bereits gefundene Stellen")
+    s.add_argument("--letters-only", action="store_true", help="nur Anschreiben/E-Mail-Entwürfe, keine Formulare")
+    s.set_defaults(f=cmd_go)
+    s = sub.add_parser("agent",help="Ziel in eigenen Worten: der Agent entscheidet selbst, welche Schritte nötig sind")
     s.add_argument("goal", nargs="*"); s.set_defaults(f=cmd_agent)
     s = sub.add_parser("daily",help="alles auf einmal: suchen, Mails syncen, Nachfass-Liste, Dashboard")
     s.add_argument("--llm", action="store_true"); s.set_defaults(f=cmd_daily)

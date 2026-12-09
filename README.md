@@ -37,6 +37,17 @@ cp config/profile.example.yaml config/profile.yaml   # 填入个人信息（已�
 export ANTHROPIC_API_KEY=sk-...      # 可选：用于 Claude 打分和写求职信
 ```
 
+## 一条龙：`go`
+
+```bash
+python -m jobagent go            # 搜索 → 过滤 → 列出前 10 名 → 你挑 → 逐个写求职信并投递
+python -m jobagent go --top 20   # 列出前 20 名
+```
+
+对每个选中的岗位：
+- **招聘信息要求邮件投递的：** 在 `output/mail/` 生成一封写好的邮件草稿（.eml），求职信是正文，简历和求职信 PDF 是附件。双击打开、检查后点发送。
+- **其他岗位：** 自动打开申请页并填好表单，你检查后点提交，回到终端按 `s`，下一个岗位会自动打开。
+
 ## Agent 模式
 
 把目标用一句话交给 Agent，它自己决定要搜索、打分、看岗位详情、写求职信还是打开申请表，看到结果后再决定下一步，直到目标完成：
