@@ -147,5 +147,38 @@ scoring:
     - ausbildung
     - azubi
     - minijob
+  # Work-life balance: signs of a sane workload (bonus) and of a grind (penalty)
+  balance_words:
+    - gleitzeit
+    - flexible arbeitszeit
+    - flexible working hours
+    - work-life
+    - homeoffice
+    - mobiles arbeiten
+    - remote
+    - tarif
+    - ig metall
+    - 30 urlaubstage
+    - 30 tage urlaub
+    - 30 days of vacation
+    - betriebliche altersvorsorge
+    - zeiterfassung
+    - überstundenausgleich
+  grind_words:
+    - überdurchschnittliche einsatzbereitschaft
+    - hohe belastbarkeit
+    - belastbarkeit auch über
+    - überstundenbereitschaft
+    - bereitschaft zu überstunden
+    - wochenendarbeit
+    - am wochenende
+    - rund um die uhr
+    - 24/7
+    - work hard, play hard
+    - work hard play hard
+    - hustle
+    - long hours
+    - extremely fast-paced
+  good_hourly_wage: 18     # Werkstudent €/h considered good
   big_company_bonus: 15
   language_cross_bonus: 10   # specialist role that ALSO wants Chinese/Japanese

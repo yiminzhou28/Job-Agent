@@ -17,6 +17,18 @@ SPECIALIST_WORDS = ("data", "machine learning", "software", "consult", "engineer
                     "ki", "ai", "analyst", "informatik", "it ")
 
 
+_WAGE = re.compile(r"(\d{2}(?:[.,]\d{1,2})?)\s*(?:€|eur|euro)\s*(?:brutto\s*)?(?:pro|/|je|per)\s*(?:stunde|std\.?|h\b|hour)", re.I)
+
+
+def hourly_wage(text: str) -> float | None:
+    """First hourly wage mentioned in a posting, e.g. '20,50 € pro Stunde'."""
+    m = _WAGE.search(text or "")
+    if not m:
+        return None
+    v = float(m.group(1).replace(",", "."))
+    return v if 10 <= v <= 80 else None
+
+
 def _contains(text: str, word: str) -> bool:
     w = word.strip().lower()
     if len(w) <= 3:  # short words like "ki"/"ai": word-boundary match
@@ -65,6 +77,27 @@ def rule_score(job: Job, cfg: dict) -> Job:
     if any(_contains(body, l) for l in LANG_WORDS) and any(_contains(body, s) for s in SPECIALIST_WORDS):
         score += sc.get("language_cross_bonus", 0)
         reasons.append("specialist × language")
+
+    # work-life balance: good signs up, "you will live here" signs down
+    good = [w for w in sc.get("balance_words", []) if _contains(body, w)]
+    if good:
+        score += min(len(good) * 3, 12)
+        reasons.append("balance: " + ", ".join(good[:3]))
+    bad = [w for w in sc.get("grind_words", []) if _contains(body, w)]
+    if bad:
+        score -= min(len(bad) * 8, 24)
+        reasons.append("grind: " + ", ".join(bad[:3]))
+
+    # stated hourly pay
+    wage = hourly_wage(body)
+    if wage:
+        target = sc.get("good_hourly_wage", 18)
+        if wage >= target:
+            score += 8
+            reasons.append(f"pay {wage:.0f} €/h")
+        elif wage < target - 4:
+            score -= 5
+            reasons.append(f"low pay {wage:.0f} €/h")
 
     job.score = round(score, 1)
     job.score_reasons = reasons

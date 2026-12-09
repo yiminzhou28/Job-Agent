@@ -74,3 +74,20 @@ def test_template_letter_without_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     txt = generate_letter(J("Werkstudent KI", "Infineon"), load_yaml("profile.yaml"))
     assert "Infineon" in txt and "Immatrikulation" in txt
+
+
+def test_balance_and_grind():
+    calm = rule_score(J("Werkstudent Data", desc="Gleitzeit, Homeoffice, Vergütung nach Tarif"), CFG)
+    grind = rule_score(J("Werkstudent Data", desc="hohe Belastbarkeit und Bereitschaft zu Überstunden, auch am Wochenende"), CFG)
+    plain = rule_score(J("Werkstudent Data"), CFG)
+    assert calm.score > plain.score > grind.score
+    assert any(r.startswith("grind") for r in grind.score_reasons)
+
+
+def test_hourly_wage():
+    from jobagent.scoring import hourly_wage
+    assert hourly_wage("Vergütung: 20,50 € pro Stunde") == 20.5
+    assert hourly_wage("15 EUR/h brutto") == 15
+    assert hourly_wage("30 Mitarbeitende") is None
+    rich = rule_score(J("Werkstudent Data", desc="Wir zahlen 22 € pro Stunde"), CFG)
+    assert "pay 22 €/h" in rich.score_reasons
