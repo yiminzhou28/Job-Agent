@@ -93,9 +93,12 @@ def test_hourly_wage():
     assert "pay 22 €/h" in rich.score_reasons
 
 
-def test_growth_and_shift_work():
+def test_growth_travel_and_long_hours():
     grow = rule_score(J("Werkstudent Data", desc="Mentoring, Weiterbildung und Übernahmemöglichkeit"), CFG)
-    shift = rule_score(J("Werkstudent Data", desc="Schichtarbeit und Rufbereitschaft"), CFG)
+    travel = rule_score(J("Werkstudent Consulting", desc="Reisebereitschaft, Workshops beim Kunden"), CFG)
+    long = rule_score(J("Werkstudent Data", desc="hohe Belastbarkeit, Bereitschaft zu Überstunden"), CFG)
     plain = rule_score(J("Werkstudent Data"), CFG)
-    assert grow.score > plain.score > shift.score
-    assert any(r.startswith("growth") for r in grow.score_reasons)
+    assert grow.score > plain.score > long.score
+    assert any(r.startswith("active") for r in travel.score_reasons)
+    on_call = rule_score(J("Werkstudent Data", desc="Rufbereitschaft nach Absprache"), CFG)
+    assert on_call.score == plain.score  # on-call alone is not penalised

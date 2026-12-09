@@ -189,6 +189,24 @@ scoring:
     - eigenverantwortlich
     - eigene projekte
     - abschlussarbeit möglich
+  # Active roles: travel, client sites, events, interpreting assignments (bonus)
+  active_words:
+    - reisebereitschaft
+    - reisetätigkeit
+    - dienstreisen
+    - travel
+    - beim kunden
+    - kundentermine
+    - kundeneinsätze
+    - client site
+    - messe
+    - workshops
+    - außendienst
+    - einsätze
+    - abwechslungsreich
+    - vielseitig
+  # Signs of very long working days (penalty). Travel, on-call assignments or
+  # occasional evening work are fine; sitting 12+ hours every day is not.
   grind_words:
     - überdurchschnittliche einsatzbereitschaft
     - hohe belastbarkeit
@@ -204,13 +222,6 @@ scoring:
     - hustle
     - long hours
     - extremely fast-paced
-    - schichtarbeit
-    - schichtdienst
-    - nachtschicht
-    - rufbereitschaft
-    - on-call
-    - ausschließlich vor ort
-    - 100% vor ort
   good_hourly_wage: 18     # Werkstudent €/h considered good
   big_company_bonus: 15
   language_cross_bonus: 10   # specialist role that ALSO wants Chinese/Japanese
