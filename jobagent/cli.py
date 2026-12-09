@@ -147,6 +147,13 @@ def cmd_daily(a):
     cmd_followup(a)
 
 
+def cmd_agent(a):
+    from .agent import run_agent
+    goal = " ".join(a.goal) or input("Ziel: ")
+    print(run_agent(goal, _tracker()))
+    cmd_report(a, quiet=True)
+
+
 def cmd_stats(a):
     for s, n in sorted(_tracker().stats().items()):
         print(f"{s:<14}{n}")
@@ -186,7 +193,9 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
     s = sub.add_parser("followup", help="Bewerbungen ohne Antwort seit 14+ Tagen (+ Entwurf zum Nachfassen)")
     s.add_argument("--draft", action="store_true"); s.set_defaults(f=cmd_followup)
-    s = sub.add_parser("daily", help="alles auf einmal: suchen, Mails syncen, Nachfass-Liste, Dashboard")
+    s = sub.add_parser("agent", help="Ziel in eigenen Worten: der Agent entscheidet selbst, welche Schritte nötig sind")
+    s.add_argument("goal", nargs="*"); s.set_defaults(f=cmd_agent)
+    s = sub.add_parser("daily",help="alles auf einmal: suchen, Mails syncen, Nachfass-Liste, Dashboard")
     s.add_argument("--llm", action="store_true"); s.set_defaults(f=cmd_daily)
     s = sub.add_parser("prep", help="Interview-Vorbereitungspaket erzeugen")
     s.add_argument("uid"); s.set_defaults(f=cmd_prep)

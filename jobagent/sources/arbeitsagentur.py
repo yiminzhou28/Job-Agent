@@ -13,15 +13,58 @@ from ..models import Job, strip_html
 BASE = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
 HEADERS = {"X-API-Key": "jobboerse-jobsuche"}
 
-# angebotsart: 1 = Arbeit, 4 = Ausbildung/Duales Studium, 34 = Praktikum/Trainee, 2 = Selbstständigkeit
-ANGEBOTSART = {"arbeit": 1, "praktikum": 34, "selbststaendig": 2}
+# angebotsart: 1 = Arbeit, 4 = Ausbildung/Duales Studium, 34 = Praktikum/Trainee/Werkstudent,
+# 2 = Selbstständigkeit. Werkstudent ads are filed under 34 on arbeitsagentur.de.
+ANGEBOTSART = {"arbeit": 1, "praktikum": 34, "werkstudent": 34, "selbststaendig": 2}
+
+
+def _job_list(data) -> list[dict]:
+    """v4 puts jobs under 'stellenangebote'; newer versions rename/nest it.
+    Take the first list of dicts that look like job postings."""
+    if isinstance(data, list):
+        return [d for d in data if isinstance(d, dict)]
+    if not isinstance(data, dict):
+        return []
+    for key in ("stellenangebote", "ergebnisliste", "jobs", "stellen", "results", "content"):
+        v = data.get(key)
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            return v
+        if isinstance(v, dict):
+            found = _job_list(v)
+            if found:
+                return found
+    for v in data.values():
+        if isinstance(v, list) and v and isinstance(v[0], dict) and \
+                any(k in v[0] for k in ("titel", "beruf", "refnr", "referenznummer", "arbeitgeber")):
+            return v
+    return []
+
+
+def _ort(s: dict) -> dict:
+    o = s.get("arbeitsort") or s.get("arbeitsorte") or {}
+    if isinstance(o, list):
+        o = o[0] if o else {}
+    return o if isinstance(o, dict) else {}
+
+
+def _total(data) -> int:
+    if isinstance(data, dict):
+        for k in ("maxErgebnisse", "anzahlErgebnisse", "totalElements", "total"):
+            if data.get(k) is not None:
+                try:
+                    return int(data[k])
+                except (TypeError, ValueError):
+                    pass
+    return 0
 
 
 def parse_search(data: dict) -> list[Job]:
     jobs = []
-    for s in data.get("stellenangebote", []) or []:
-        ort = s.get("arbeitsort", {}) or {}
-        refnr = s.get("refnr", "")
+    for s in _job_list(data):
+        ort = _ort(s)
+        refnr = s.get("refnr") or s.get("referenznummer") or ""
+        if isinstance(s.get("arbeitgeber"), dict):
+            s = {**s, "arbeitgeber": s["arbeitgeber"].get("name", "")}
         jobs.append(Job(
             source="arbeitsagentur",
             title=s.get("titel") or s.get("beruf", ""),
@@ -71,9 +114,12 @@ def search_arbeitsagentur(was: str, wo: str = "München", umkreis: int = 30,
         }
         data = _search(params)
         batch = parse_search(data)
+        if not batch and page == 1 and data:
+            keys = list(data.keys())[:12] if isinstance(data, dict) else type(data).__name__
+            print(f"    (0 Treffer für '{was}'; Antwortfelder: {keys})")
         out.extend(batch)
-        total = int(data.get("maxErgebnisse", 0) or 0)
-        if len(batch) < size or page * size >= total:
+        total = _total(data)
+        if len(batch) < size or (total and page * size >= total):
             break
     return out
 

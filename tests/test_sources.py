@@ -75,3 +75,11 @@ def test_detect():
     assert detect_board("https://acme.jobs.personio.de/") == ("personio", "acme")
     assert detect_board("https://siemens.wd3.myworkdayjobs.com/External")[0] == "workday"
     assert detect_board("https://jobs.bmwgroup.com/") is None
+
+
+def test_arbeitsagentur_v6_shape():
+    data = {"anzahlErgebnisse": 1, "ergebnisliste": [{
+        "referenznummer": "10001-999-S", "titel": "Werkstudent KI", "arbeitgeber": "BMW AG",
+        "arbeitsorte": [{"ort": "München"}]}]}
+    [j] = parse_search(data)
+    assert j.extra["refnr"] == "10001-999-S" and j.location.startswith("München") and j.company == "BMW AG"

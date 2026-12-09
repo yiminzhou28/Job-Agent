@@ -37,6 +37,16 @@ cp config/profile.example.yaml config/profile.yaml   # 填入个人信息（已�
 export ANTHROPIC_API_KEY=sk-...      # 可选：用于 Claude 打分和写求职信
 ```
 
+## Agent 模式
+
+把目标用一句话交给 Agent，它自己决定要搜索、打分、看岗位详情、写求职信还是打开申请表，看到结果后再决定下一步，直到目标完成：
+
+```bash
+python -m jobagent agent "找 3 月开始的慕尼黑 AI 实习，挑最合适的 3 个准备好求职信"
+```
+
+结构：Claude（负责决策）→ 工具（search_jobs、list_jobs、show_job、write_cover_letter、set_status、open_application、sync_gmail、followups、interview_prep）→ 工具结果返回给 Claude → 循环，最多 25 步。`open_application` 每次都会先在终端问你，最后的提交由你自己点。Agent 模式需要设置 `ANTHROPIC_API_KEY`。
+
 ## 使用
 
 ```bash

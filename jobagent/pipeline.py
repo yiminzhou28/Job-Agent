@@ -23,7 +23,9 @@ def discover(cfg: dict, days: int = 14, verbose: bool = True) -> list[Job]:
             print(f"  {label:<45} FEHLER: {e}")
 
     for q in cfg.get("queries", []):
-        kind = "praktikum" if q.lower().startswith("praktikum") else "arbeit"
+        ql = q.lower()
+        kind = ("praktikum" if ql.startswith(("praktikum", "werkstudent", "hilfswissenschaftler"))
+                else "arbeit")
         run(f"Arbeitsagentur: {q}", sources.search_arbeitsagentur, q, wo=city, umkreis=radius,
             angebotsart=kind, veroeffentlichtseit=days)
     for b in cfg.get("boards", []) or []:
