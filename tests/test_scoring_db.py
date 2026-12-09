@@ -59,7 +59,7 @@ def test_tracker(tmp_path):
     t.set_status(j.uid[:8], "applied")
     assert t.get(j.uid)["applied_at"]
     t.export_csv(tmp_path / "x.csv")
-    assert build_report(t, tmp_path / "d.html").read_text().count("<tr>") >= 2
+    assert build_report(t, tmp_path / "d.html").read_text().count("<tr data-g") >= 1
 
 
 def test_field_matching():

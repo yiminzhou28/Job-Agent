@@ -37,4 +37,4 @@ def test_followup(tmp_path):
     [item] = due_followups(t)
     assert item["days"] >= 20 and not item["ghosted"]
     assert "Nachfrage zu meiner Bewerbung als Werkstudent KI" in draft(item, "Yimin Zhou")
-    assert "→" in build_report(t, tmp_path / "d.html").read_text()
+    assert "面试转化率" in build_report(t, tmp_path / "d.html").read_text()
