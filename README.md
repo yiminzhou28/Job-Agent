@@ -60,7 +60,7 @@ python -m jobagent prep 3fa2b1c9           # 生成面试准备包：可能被�
 想每天自动搜一次，可以用 cron（macOS）：
 
 ```
-30 7 * * * cd ~/job-agent && .venv/bin/python -m jobagent search >> data/cron.log 2>&1
+30 7 * * * cd ~/job-agent && .venv/bin/python -m jobagent daily >> data/cron.log 2>&1
 ```
 
 ## 配置

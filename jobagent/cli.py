@@ -134,6 +134,19 @@ def cmd_prep(a):
     print(text + f"\n\n→ {out}")
 
 
+def cmd_daily(a):
+    """search → mail sync (if configured) → follow-ups → dashboard, in one go."""
+    import os
+    a.days, a.llm = 3, a.llm
+    cmd_search(a)
+    if os.environ.get("GMAIL_APP_PASSWORD"):
+        a.days = 3
+        cmd_mail(a)
+    a.draft = False
+    print("\nNachfassen:")
+    cmd_followup(a)
+
+
 def cmd_stats(a):
     for s, n in sorted(_tracker().stats().items()):
         print(f"{s:<14}{n}")
@@ -173,6 +186,8 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
     s = sub.add_parser("followup", help="Bewerbungen ohne Antwort seit 14+ Tagen (+ Entwurf zum Nachfassen)")
     s.add_argument("--draft", action="store_true"); s.set_defaults(f=cmd_followup)
+    s = sub.add_parser("daily", help="alles auf einmal: suchen, Mails syncen, Nachfass-Liste, Dashboard")
+    s.add_argument("--llm", action="store_true"); s.set_defaults(f=cmd_daily)
     s = sub.add_parser("prep", help="Interview-Vorbereitungspaket erzeugen")
     s.add_argument("uid"); s.set_defaults(f=cmd_prep)
 
