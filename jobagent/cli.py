@@ -168,7 +168,8 @@ def cmd_debug_ba(a):
     items = _job_list(data)
     print("Top-level:", list(data.keys()) if isinstance(data, dict) else type(data))
     if items:
-        print("Felder eines Treffers:", json.dumps(items[0], ensure_ascii=False, indent=1)[:2500])
+        print("Feldnamen:", list(items[0].keys()))
+        print("Felder eines Treffers:", json.dumps(items[0], ensure_ascii=False, indent=1)[:1200])
     for j in parse_search(data):
         print("→ geparst:", j.title, "|", j.company, "|", j.location, "|", j.extra.get("refnr"))
 

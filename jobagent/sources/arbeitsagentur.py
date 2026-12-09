@@ -41,10 +41,47 @@ def _job_list(data) -> list[dict]:
 
 
 def _ort(s: dict) -> dict:
+    """v4: {'arbeitsort': {'ort': ...}}; v6: {'arbeitsorte': [{'adresse': {'ort': ...}, ...}]}"""
     o = s.get("arbeitsort") or s.get("arbeitsorte") or {}
     if isinstance(o, list):
         o = o[0] if o else {}
-    return o if isinstance(o, dict) else {}
+    if not isinstance(o, dict):
+        return {}
+    if isinstance(o.get("adresse"), dict):
+        o = {**o["adresse"], "entfernung": o.get("entfernung", s.get("entfernung"))}
+    return o
+
+
+def _first(s: dict, *keys: str) -> str:
+    for k in keys:
+        v = s.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+        if isinstance(v, dict):
+            for kk in ("name", "titel", "von"):
+                if isinstance(v.get(kk), str) and v[kk].strip():
+                    return v[kk].strip()
+    return ""
+
+
+def _title(s: dict) -> str:
+    t = _first(s, "titel", "stellenangebotsTitel", "stellentitel", "stellenbezeichnung", "bezeichnung")
+    if t:
+        return t
+    for k, v in s.items():  # any *titel* field
+        if "titel" in k.lower() and isinstance(v, str) and v.strip():
+            return v.strip()
+    return _first(s, "hauptberuf", "beruf")
+
+
+def _external_url(s: dict) -> str:
+    u = _first(s, "externeUrl", "externeURL", "stellenangebotsUrl", "bewerbungsUrl")
+    if u:
+        return u
+    for k, v in s.items():
+        if "url" in k.lower() and isinstance(v, str) and v.startswith("http"):
+            return v
+    return ""
 
 
 def _total(data) -> int:
@@ -63,19 +100,20 @@ def parse_search(data: dict) -> list[Job]:
     for s in _job_list(data):
         ort = _ort(s)
         refnr = s.get("refnr") or s.get("referenznummer") or ""
-        if isinstance(s.get("arbeitgeber"), dict):
-            s = {**s, "arbeitgeber": s["arbeitgeber"].get("name", "")}
+        company = _first(s, "arbeitgeber", "firma", "arbeitgeberName", "unternehmen")
+        posted = (_first(s, "aktuelleVeroeffentlichungsdatum", "veroeffentlichungszeitraum",
+                         "datumErsteVeroeffentlichung", "eintrittsdatum"))
         jobs.append(Job(
             source="arbeitsagentur",
-            title=s.get("titel") or s.get("beruf", ""),
-            company=s.get("arbeitgeber", ""),
+            title=_title(s),
+            company=company,
             location=", ".join(x for x in (ort.get("ort"), ort.get("region")) if x),
             url=f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}" if refnr else "",
-            apply_url=s.get("externeUrl", "") or "",
-            posted=s.get("aktuelleVeroeffentlichungsdatum", "") or s.get("eintrittsdatum", ""),
-            employment_type=s.get("beruf", ""),
+            apply_url=_external_url(s),
+            posted=posted,
+            employment_type=_first(s, "beruf", "hauptberuf"),
             ats="arbeitsagentur",
-            extra={"refnr": refnr, "entfernung": ort.get("entfernung")},
+            extra={"refnr": refnr, "entfernung": ort.get("entfernung") or s.get("entfernung")},
         ))
     return jobs
 

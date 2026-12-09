@@ -83,3 +83,23 @@ def test_arbeitsagentur_v6_shape():
         "arbeitsorte": [{"ort": "München"}]}]}
     [j] = parse_search(data)
     assert j.extra["refnr"] == "10001-999-S" and j.location.startswith("München") and j.company == "BMW AG"
+
+
+def test_arbeitsagentur_v6_real_shape():
+    data = {"maxErgebnisse": 1, "stellenangebote": [{
+        "stellenangebotsTitel": "Werkstudent Data Engineering (m/w/d)",
+        "arbeitsorte": [{"adresse": {"strasse": "Hansastraße", "plz": "80339", "ort": "München",
+                                     "region": "BAYERN", "land": "DEUTSCHLAND"}, "breite": 48.1, "laenge": 11.5}],
+        "veroeffentlichungszeitraum": {"von": "2026-11-02"},
+        "hauptberuf": "Informatiker/in", "firma": "360 Consulting GmbH",
+        "referenznummer": "10001-1003396765-S", "entfernung": 4}]}
+    [j] = parse_search(data)
+    assert j.title == "Werkstudent Data Engineering (m/w/d)"
+    assert j.company == "360 Consulting GmbH" and j.location == "München, BAYERN"
+    assert j.posted == "2026-11-02" and j.extra["entfernung"] == 4
+
+
+def test_arbeitsagentur_v6_title_fallback():
+    [j] = parse_search({"stellenangebote": [{"hauptberuf": "Informatiker/in", "firma": "X",
+                                              "referenznummer": "1"}]})
+    assert j.title == "Informatiker/in"
