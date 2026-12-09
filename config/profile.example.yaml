@@ -1,0 +1,70 @@
+# Copy to config/profile.yaml (git-ignored) and fill in.
+# Everything here must be TRUE — the cover-letter generator is told never to
+# invent anything beyond these facts.
+
+personal:
+  first_name: Yimin
+  last_name: Zhou
+  email: ""            # job-site registrations use your Gmail
+  phone: ""
+  street: ""
+  postal_code: ""
+  city: München
+  country: Deutschland
+  linkedin: ""
+  github: https://github.com/yiminzhou28
+  date_of_birth: ""    # only filled when a form explicitly asks
+
+education:
+  - degree: B.Sc. Informatik (Anwendungsfach Statistik)
+    school: Ludwig-Maximilians-Universität München
+    since: 10/2023
+    note: Immatrikulation is guaranteed for the whole duration of the job
+  - degree: Abitur (Leistungsfächer Mathematik, Physik, Chemie)
+    school: Zinzendorfschulen, Baden-Württemberg
+    period: 09/2019 – 07/2022
+
+experience:
+  - role: Tutorin Datenbanksysteme (DBS)
+    org: LMU München
+    period: WS 2026/27
+  - role: Praktikum IT & Data
+    org: Hua Xia Bank (China)
+  - role: Messe-Dolmetscherin (Chinesisch–Deutsch)
+    org: ISPO München 2025, electronica 2024
+
+projects:
+  - name: Statistik-Praxisprojekt – International Stroke Trial (R)
+    detail: Teamleiterin (4 Personen); eigener Teil wiederkehrende Schlaganfälle
+  - name: Kaggle Titanic
+    detail: Klassifikation mit Python
+  - name: Computer Vision & Deep Learning (SEP, LMU)
+    detail: PyTorch, Einsteigerniveau
+
+skills:
+  strong: [Python, SQL, R, Datenbanken, Statistik]
+  basic: [PyTorch, C++ lesen (kein Schreiben)]
+  not_yet: [ROS, Robotik-Projekte]
+
+languages:
+  Chinesisch: Muttersprache
+  Deutsch: verhandlungssicher (deutsches Abitur)
+  Englisch: fließend
+  Japanisch: gut (Manga-Übersetzungen JA→ZH)
+
+achievements:
+  - Cloudflight Coding Contest (CCC) München
+
+preferences:
+  start_date: "01.03.2027"
+  salary: "nach Vereinbarung"
+  mention_grade: false     # only if a form requires it
+  honesty_notes:
+    - No robotics project experience; has not learned ROS; can read but not write C++.
+    - PyTorch at beginner level.
+    - Medical interpreting: only state what was actually done (escorting to doctors, ER, KVR, banks).
+
+documents:
+  cv_de: materials/Lebenslauf_Yimin_Zhou.pdf
+  cv_en: materials/CV_Yimin_Zhou.pdf
+  transcript: materials/Notenauszug.pdf

@@ -1,0 +1,144 @@
+"""Command line: python -m jobagent <command>"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import config
+from .db import Tracker, STATUSES
+from .models import Job
+
+DB_PATH = config.DATA / "jobs.db"
+
+
+def _tracker() -> Tracker:
+    return Tracker(DB_PATH)
+
+
+def _row_to_job(r) -> Job:
+    j = Job(source=r["source"], title=r["title"], company=r["company"], location=r["location"] or "",
+            url=r["url"] or "", apply_url=r["apply_url"] or "", description=r["description"] or "",
+            ats=r["ats"] or "", extra=json.loads(r["extra"] or "{}"))
+    j.score = r["score"] or 0
+    return j
+
+
+def cmd_search(a):
+    from .pipeline import run_pipeline
+    res = run_pipeline(config.search(), config.profile(), _tracker(), days=a.days, use_llm=a.llm)
+    print(f"\nGefunden: {res['found']} · neu: {res['new']} · Shortlist: {res['shortlisted']}")
+    cmd_report(a, quiet=True)
+    print(f"Dashboard: {config.OUTPUT / 'dashboard.html'}")
+
+
+def cmd_list(a):
+    rows = _tracker().list(status=a.status, min_score=a.min, limit=a.n)
+    for r in rows:
+        print(f"{r['uid'][:8]}  {r['score']:>5.0f}  {r['status']:<12} {r['title'][:55]:<55}  {r['company'][:28]}")
+
+
+def cmd_show(a):
+    r = _tracker().get(a.uid)
+    if not r:
+        sys.exit("nicht gefunden")
+    print(f"{r['title']} — {r['company']} ({r['location']})\nScore {r['score']}  Status {r['status']}")
+    print("Gründe:", ", ".join(json.loads(r["score_reasons"] or "[]")))
+    print("Link:", r["apply_url"] or r["url"])
+    print("\n" + (r["description"] or "(keine Beschreibung)")[:3000])
+
+
+def cmd_letter(a):
+    from .letters import generate_letter, save_letter
+    r = _tracker().get(a.uid)
+    if not r:
+        sys.exit("nicht gefunden")
+    job, prof = _row_to_job(r), config.profile()
+    text = generate_letter(job, prof, lang=a.lang)
+    out = save_letter(job, text, config.OUTPUT / "letters", prof)
+    _tracker().set_status(r["uid"], "letter_ready")
+    print(text + f"\n\n→ gespeichert: {out}")
+
+
+def cmd_apply(a):
+    from .apply import assist
+    t = _tracker()
+    r = t.get(a.uid)
+    if not r:
+        sys.exit("nicht gefunden")
+    prof = config.profile()
+    docs = prof.get("documents", {})
+    letters = sorted((config.OUTPUT / "letters").glob(f"Anschreiben {r['company'][:20]}*.pdf"))
+    files = {"cv": config.ROOT / docs.get("cv_de" if a.lang == "de" else "cv_en", "")}
+    if letters:
+        files["cover_letter"] = letters[-1]
+    log = assist(r["apply_url"] or r["url"], prof, files)
+    if "SUBMITTED_BY_USER" in log:
+        t.set_status(r["uid"], "applied")
+        print("✓ als 'applied' markiert")
+    else:
+        t.set_status(r["uid"], "filled", note="form filled, not submitted")
+
+
+def cmd_status(a):
+    _tracker().set_status(a.uid, a.status, a.note or "")
+    print("ok")
+
+
+def cmd_report(a, quiet=False):
+    from .report import build_report
+    t = _tracker()
+    p = build_report(t, config.OUTPUT / "dashboard.html")
+    t.export_csv(config.OUTPUT / "jobs.csv")
+    if not quiet:
+        print(p)
+
+
+def cmd_detect(a):
+    from .sources import detect_board
+    print(detect_board(a.url) or "Kein öffentlicher Feed erkannt — Firma wird über die Arbeitsagentur abgedeckt.")
+
+
+def cmd_stats(a):
+    for s, n in sorted(_tracker().stats().items()):
+        print(f"{s:<14}{n}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="jobagent", description="Persönlicher Job-Such-Agent (München)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("search", help="alle Quellen durchsuchen, bewerten, speichern")
+    s.add_argument("--days", type=int, default=14, help="nur Anzeigen der letzten N Tage")
+    s.add_argument("--llm", action="store_true", help="Top-Treffer zusätzlich mit Claude bewerten")
+    s.set_defaults(f=cmd_search)
+
+    s = sub.add_parser("list", help="Shortlist anzeigen")
+    s.add_argument("--status", choices=STATUSES)
+    s.add_argument("--min", type=float, default=None)
+    s.add_argument("-n", type=int, default=40)
+    s.set_defaults(f=cmd_list)
+
+    s = sub.add_parser("show"); s.add_argument("uid"); s.set_defaults(f=cmd_show)
+
+    s = sub.add_parser("letter", help="Anschreiben generieren")
+    s.add_argument("uid"); s.add_argument("--lang", choices=["de", "en"]); s.set_defaults(f=cmd_letter)
+
+    s = sub.add_parser("apply", help="Formular im Browser vorausfüllen (Absenden machst du)")
+    s.add_argument("uid"); s.add_argument("--lang", choices=["de", "en"], default="de"); s.set_defaults(f=cmd_apply)
+
+    s = sub.add_parser("status"); s.add_argument("uid"); s.add_argument("status", choices=STATUSES)
+    s.add_argument("--note"); s.set_defaults(f=cmd_status)
+
+    s = sub.add_parser("report", help="Dashboard + CSV neu bauen"); s.set_defaults(f=cmd_report)
+    s = sub.add_parser("detect", help="erkennt das Bewerbungssystem einer Karriere-URL")
+    s.add_argument("url"); s.set_defaults(f=cmd_detect)
+    s = sub.add_parser("stats"); s.set_defaults(f=cmd_stats)
+
+    a = p.parse_args(argv)
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+config/profile.yaml
+data/
+output/
+materials/*
+!materials/.gitkeep
+.env

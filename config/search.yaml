@@ -1,0 +1,123 @@
+# What to search and how to rank.
+
+location:
+  city: München
+  radius_km: 40
+
+# Arbeitsagentur queries (each runs as Arbeit + Praktikum)
+queries:
+  - Werkstudent Data Science
+  - Werkstudent Machine Learning
+  - Werkstudent KI
+  - Werkstudent Softwareentwicklung Python
+  - Werkstudent Data Analytics
+  - Werkstudent Consulting
+  - Praktikum Data Science
+  - Praktikum Machine Learning
+  - Praktikum Robotik
+  - Werkstudent Robotik
+  - Werkstudent Chinesisch
+  - Dolmetscher Chinesisch
+  - Hilfswissenschaftler Informatik
+
+# Company career boards with public feeds. Add any careers URL; `jobagent detect URL`
+# tells you whether it is supported.
+boards:
+  # - {spec: "lever:helsing", company: "Helsing"}
+  # - {spec: "workday:https://<tenant>.wd3.myworkdayjobs.com/<site>", company: "..."}
+
+use_arbeitnow: true
+
+# Big Munich-area employers get a bonus (preference: no small companies)
+big_companies:
+  - Siemens
+  - BMW
+  - Audi
+  - Infineon
+  - Allianz
+  - Munich Re
+  - Münchener Rück
+  - KUKA
+  - Huawei
+  - Rohde & Schwarz
+  - Airbus
+  - MAN
+  - Knorr-Bremse
+  - Giesecke+Devrient
+  - Linde
+  - Wacker
+  - ProSiebenSat
+  - Google
+  - Microsoft
+  - Apple
+  - Amazon
+  - IBM
+  - Accenture
+  - Deloitte
+  - PwC
+  - EY
+  - KPMG
+  - McKinsey
+  - BCG
+  - Roland Berger
+  - Celonis
+  - Fraunhofer
+  - Max-Planck
+  - DLR
+  - TÜV SÜD
+
+scoring:
+  min_score: 35          # below this, hidden from the shortlist
+  role_words:            # role type in title (strong signal)
+    werkstudent: 30
+    working student: 30
+    praktikum: 25
+    praktikant: 25
+    intern: 25
+    internship: 25
+    hiwi: 25
+    hilfskraft: 25
+    studentische: 25
+    abschlussarbeit: -40   # thesis offers — she already has a BA topic
+    bachelorarbeit: -40
+    masterarbeit: -40
+  field_words:
+    machine learning: 15
+    deep learning: 12
+    data science: 15
+    data scien: 12
+    data analy: 12
+    ki: 10
+    " ai ": 10
+    artificial intelligence: 12
+    python: 8
+    sql: 6
+    statisti: 8
+    computer vision: 12
+    pytorch: 8
+    robot: 12
+    embodied: 12
+    consult: 10
+    beratung: 8
+    software: 6
+    datenbank: 8
+    chinesisch: 15
+    chinese: 15
+    mandarin: 15
+    japanisch: 10
+    japanese: 10
+    dolmetsch: 15
+    interpret: 12
+    übersetz: 10
+    translat: 10
+  exclude_words:          # hard exclude in title
+    - senior
+    - lead
+    - head of
+    - teamleit
+    - principal
+    - ausbildung
+    - azubi
+    - minijob
+  big_company_bonus: 15
+  language_cross_bonus: 10   # specialist role that ALSO wants Chinese/Japanese
