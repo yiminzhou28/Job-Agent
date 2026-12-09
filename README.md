@@ -1,104 +1,117 @@
-# job-agent
+# Job-Agent
 
-个人求职 Agent：自动搜索慕尼黑地区的 Werkstudent / Praktikum / HiWi 职位，按个人背景打分，生成定制 Anschreiben，追踪投递进度，并在浏览器里自动预填申请表。
+An AI agent that runs my student job search in Munich end to end: it finds Werkstudent, internship and HiWi openings across several sources, ranks them against my profile, writes tailored cover letters, pre-fills application forms, and keeps track of every application by reading recruiter replies from my inbox.
 
-A personal job-search agent for student roles in Munich: multi-source discovery, fit scoring, tailored cover letters, application tracking and human-in-the-loop form filling.
+Built with Python, the Claude API (tool use), Playwright and SQLite.
 
-## 功能
+## Why
 
-| 模块 | 做什么 |
+Student job hunting in Germany means checking the same dozen portals every day, retyping the same data into different applicant-tracking systems (Workday, SuccessFactors, Personio, …) and losing track of who replied. This project automates the repetitive parts and keeps a human decision at the step that matters: submitting an application.
+
+## Architecture
+
+```
+                         ┌──────────────────────────────┐
+  "Find AI internships   │          Agent loop          │
+   starting in March  ──▶│  Claude decides → calls a    │
+   and prepare the best  │  tool → reads the result →   │
+   three"                │  decides the next step       │
+                         └──────────────┬───────────────┘
+                                        │ tools
+   ┌──────────────┬──────────────┬──────┴───────┬──────────────┬──────────────┐
+   │ search_jobs  │ list / show  │ write_cover_ │ open_        │ sync_gmail   │
+   │              │ set_status   │ letter       │ application  │ followups    │
+   └──────┬───────┴──────┬───────┴──────┬───────┴──────┬───────┴──────┬───────┘
+          ▼              ▼              ▼              ▼              ▼
+     Job sources    SQLite tracker   Letter writer   Browser form    Gmail (IMAP)
+     + scoring                       (DE/EN, PDF)    assistant       classifier
+```
+
+| Component | What it does |
 |---|---|
-| **职位来源** | Bundesagentur für Arbeit（德国最大职位库，大公司基本都会发在这里）· Arbeitnow · 各公司官网的 Greenhouse / Lever / Ashby / SmartRecruiters / Recruitee / Personio / Workday 公开职位接口 |
-| **去重** | 同一职位在多个平台出现时只保留一条（按 公司+职位+城市） |
-| **打分** | 规则打分：学生岗位类型、专业关键词、大公司加分、"专业 × 中文/日语"交叉岗位加分、排除 Senior/Ausbildung/论文岗。可选 `--llm` 让 Claude 再评一次，并给出中文理由和能力差距 |
-| **求职信** | Claude 按职位描述写 Anschreiben（德/英），只用 `profile.yaml` 里的真实信息，缺的能力如实说明；没设 API key 时用德语模板 |
-| **投递助手** | Playwright 打开真实浏览器，保留登录状态，自动填写姓名、邮箱、地址、入职时间等，上传简历和求职信，支持多页表单。**最后的提交按钮由你自己点** |
-| **追踪** | SQLite 记录每个职位的状态：new → shortlisted → letter_ready → filled → applied → interview / offer / rejected |
-| **仪表盘** | `output/dashboard.html`（可搜索）+ `output/jobs.csv`（可用 Excel 打开） |
+| **Sources** | Bundesagentur für Arbeit job search (Germany's largest job database), Arbeitnow, and the public job-board feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Personio and Workday. Plain career pages (e.g. university chairs posting HiWi jobs) can be watched for new links. Results are de-duplicated across sources. |
+| **Scoring** | A transparent rule-based score (role type, field keywords, large-employer bonus, specialist × language roles), optionally refined by Claude with a one-line rationale and an honest list of skill gaps. |
+| **Cover letters** | Claude writes a German or English letter per posting, using only facts from the profile file — no invented experience. Falls back to a template without an API key. |
+| **Application assistant** | Playwright opens the real application page with a persistent browser profile, fills personal data, answers recurring questions from an answer bank, uploads CV and letter, handles multi-page forms, then stops for review. |
+| **Email applications** | When a posting asks for applications by email, a ready-to-send draft (.eml) with letter and attachments is created instead. |
+| **Inbox sync** | Reads recruiter emails and classifies them (confirmation, request for documents, interview invitation, rejection, offer) to update each application's status automatically. |
+| **Tracking** | SQLite history of every job and status change, an HTML dashboard with an application funnel, CSV export, follow-up reminders with draft emails, and interview preparation packs. |
 
-## 设计原则
+## Design principles
 
-- 只读取各平台**公开**提供的职位接口，每个域名限速 1 次/秒。被拒（401/403/429）就跳过，不会伪装身份或绕过拦截。
-- 遇到 CAPTCHA 会暂停，由你在浏览器里手动完成。
-- 从不输入密码，从不替你点最终提交。
-- 求职信不编造任何内容。
+- **Human in the loop.** The agent never clicks the final submit button and never sends an email on its own. Opening an application form always asks for confirmation.
+- **Respectful data access.** Only public job-board endpoints are used, rate-limited per host. If a site refuses access, that source is skipped — no proxies, fingerprint spoofing or CAPTCHA solving.
+- **Honest applications.** Letters and form answers come only from the user's profile; known gaps are stated rather than hidden.
+- **Private by default.** Personal data, CVs, the database and credentials stay local and are git-ignored.
 
-## 安装
+## Usage
 
 ```bash
-git clone https://github.com/yiminzhou28/job-agent.git
-cd job-agent
+python -m jobagent go                 # one run: search → filter → choose → letters → applications one by one
+python -m jobagent agent "<goal>"     # agent mode: Claude plans the steps itself
+python -m jobagent daily              # search + inbox sync + follow-ups + dashboard (for cron)
+```
+
+Individual commands:
+
+```bash
+python -m jobagent search [--days 14] [--llm]   # discover, score and store jobs
+python -m jobagent list --status shortlisted
+python -m jobagent show <id>
+python -m jobagent letter <id> [--lang de|en]
+python -m jobagent apply <id>                   # pre-fill the form; you submit
+python -m jobagent mail --days 7                # sync recruiter emails
+python -m jobagent followup --draft             # no reply after 14 days + follow-up draft
+python -m jobagent prep <id>                    # interview preparation pack
+python -m jobagent detect <careers-url>         # which ATS a company uses
+python -m jobagent report                       # rebuild dashboard and CSV
+```
+
+## Setup
+
+```bash
+git clone https://github.com/yiminzhou28/Job-Agent.git && cd Job-Agent
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-playwright install chromium          # 投递助手需要
+playwright install chromium
 
-cp config/profile.example.yaml config/profile.yaml   # 填入个人信息（已加入 .gitignore，不会上传）
-# 简历放进 materials/，文件名要和 profile.yaml 里写的一致
-export ANTHROPIC_API_KEY=sk-...      # 可选：用于 Claude 打分和写求职信
+cp config/profile.example.yaml config/profile.yaml   # your facts (git-ignored)
+cp config/answers.example.yaml config/answers.yaml   # recurring form answers (git-ignored)
+# put your CV PDFs into materials/
+
+export ANTHROPIC_API_KEY=...                         # agent mode, LLM scoring, tailored letters
+export GMAIL_USER=... GMAIL_APP_PASSWORD=...         # inbox sync (Gmail app password, read-only use)
 ```
 
-## 一条龙：`go`
+Search terms, radius, preferred employers and scoring weights live in `config/search.yaml`.
 
-```bash
-python -m jobagent go            # 搜索 → 过滤 → 列出前 10 名 → 你挑 → 逐个写求职信并投递
-python -m jobagent go --top 20   # 列出前 20 名
-```
-
-对每个选中的岗位：
-- **招聘信息要求邮件投递的：** 在 `output/mail/` 生成一封写好的邮件草稿（.eml），求职信是正文，简历和求职信 PDF 是附件。双击打开、检查后点发送。
-- **其他岗位：** 自动打开申请页并填好表单，你检查后点提交，回到终端按 `s`，下一个岗位会自动打开。
-
-## Agent 模式
-
-把目标用一句话交给 Agent，它自己决定要搜索、打分、看岗位详情、写求职信还是打开申请表，看到结果后再决定下一步，直到目标完成：
-
-```bash
-python -m jobagent agent "找 3 月开始的慕尼黑 AI 实习，挑最合适的 3 个准备好求职信"
-```
-
-结构：Claude（负责决策）→ 工具（search_jobs、list_jobs、show_job、write_cover_letter、set_status、open_application、sync_gmail、followups、interview_prep）→ 工具结果返回给 Claude → 循环，最多 25 步。`open_application` 每次都会先在终端问你，最后的提交由你自己点。Agent 模式需要设置 `ANTHROPIC_API_KEY`。
-
-## 使用
-
-```bash
-python -m jobagent search                # 搜最近 14 天的职位，打分后存入数据库，同时生成仪表盘
-python -m jobagent search --llm          # 排名靠前的职位再交给 Claude 打一次分
-python -m jobagent list --status shortlisted
-python -m jobagent show 3fa2b1c9         # 查看某个职位详情（ID 输前几位即可）
-python -m jobagent letter 3fa2b1c9       # 生成 Anschreiben（.md + .pdf）
-python -m jobagent apply 3fa2b1c9        # 打开浏览器自动填表 → 你检查后点提交 → 按 s 标记为已投递
-python -m jobagent status 3fa2b1c9 interview
-python -m jobagent detect https://jobs.lever.co/xyz   # 查看某个官网用的是哪种系统
-python -m jobagent report
-python -m jobagent mail --days 7           # 读 Gmail，自动把拒信/面试邀请/确认邮件更新到状态里
-python -m jobagent followup --draft        # 投递 14 天以上没回音的岗位 + 德语跟进邮件草稿（不会自动发送）
-python -m jobagent prep 3fa2b1c9           # 生成面试准备包：可能被问的问题、STAR 回答、反问清单
-```
-
-`mail` 需要 Gmail 应用专用密码（Google 账号 → 安全 → 两步验证 → 应用专用密码）：
-`export GMAIL_USER=... GMAIL_APP_PASSWORD=...`。邮件只读，不会被标为已读、移动或删除。
-
-想每天自动搜一次，可以用 cron（macOS）：
-
-```
-30 7 * * * cd ~/job-agent && .venv/bin/python -m jobagent daily >> data/cron.log 2>&1
-```
-
-## 配置
-
-- `config/search.yaml`：搜索关键词、搜索半径、大公司名单、打分权重、额外的公司官网，以及 `watch_pages`（要监控的教席 HiWi 招聘页面）
-- `config/answers.yaml`：申请表常见问题的标准答案（复制 `answers.example.yaml` 后填写）。投递助手遇到匹配的问题会自动填入，留空的问题永远不会自动填
-- `config/profile.yaml`：个人信息（只写真实情况）
-
-## 测试
+## Tests
 
 ```bash
 pytest -q
 ```
 
-## 参考
+The suite runs offline: source parsers are tested against fixture payloads, and the agent loop is driven by a scripted stand-in for the Claude API.
 
-设计上参考了这些开源项目：ApplyPilot / ApplyAgent（分阶段流水线、人工介入机制）、AIHawk（定制简历和求职信）、career-ops（追踪功能）、applymatic（Greenhouse/Lever 表单填写），以及 bundesAPI/jobsuche-api 提供的 Arbeitsagentur 接口说明。
+## Project structure
+
+```
+jobagent/
+  agent.py        Claude tool-use loop and tool definitions
+  batch.py        one-stop "go" run, email-application drafts
+  pipeline.py     discover → de-duplicate → score → store
+  sources/        Arbeitsagentur, Arbeitnow, ATS feeds, page watcher
+  scoring.py      rule-based + LLM scoring
+  letters.py      cover letters (Markdown + PDF)
+  apply.py        Playwright form assistant
+  mail_sync.py    recruiter-email classifier
+  followup.py     follow-up reminders
+  prep.py         interview preparation
+  db.py           SQLite tracker
+  report.py       HTML dashboard
+config/           search settings, profile and answer templates
+tests/
+```
 
 ## License
 
