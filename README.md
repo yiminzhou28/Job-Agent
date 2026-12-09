@@ -49,7 +49,11 @@ python -m jobagent apply 3fa2b1c9        # 打开浏览器自动填表 → 你�
 python -m jobagent status 3fa2b1c9 interview
 python -m jobagent detect https://jobs.lever.co/xyz   # 查看某个官网用的是哪种系统
 python -m jobagent report
+python -m jobagent mail --days 7           # 读 Gmail，自动把拒信/面试邀请/确认邮件更新到状态里
 ```
+
+`mail` 需要 Gmail 应用专用密码（Google 账号 → 安全 → 两步验证 → 应用专用密码）：
+`export GMAIL_USER=... GMAIL_APP_PASSWORD=...`。邮件只读，不会被标为已读、移动或删除。
 
 想每天自动搜一次，可以用 cron（macOS）：
 

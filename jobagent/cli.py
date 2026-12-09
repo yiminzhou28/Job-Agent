@@ -100,6 +100,14 @@ def cmd_detect(a):
     print(detect_board(a.url) or "Kein öffentlicher Feed erkannt — Firma wird über die Arbeitsagentur abgedeckt.")
 
 
+def cmd_mail(a):
+    from .mail_sync import fetch_events, apply_events
+    events = fetch_events(days=a.days)
+    for line in apply_events(_tracker(), events) or ["Keine neuen Bewerbungs-Mails."]:
+        print(line)
+    cmd_report(a, quiet=True)
+
+
 def cmd_stats(a):
     for s, n in sorted(_tracker().stats().items()):
         print(f"{s:<14}{n}")
@@ -135,6 +143,8 @@ def main(argv=None):
     s = sub.add_parser("detect", help="erkennt das Bewerbungssystem einer Karriere-URL")
     s.add_argument("url"); s.set_defaults(f=cmd_detect)
     s = sub.add_parser("stats"); s.set_defaults(f=cmd_stats)
+    s = sub.add_parser("mail", help="Gmail lesen und Status (Absage/Interview/…) automatisch aktualisieren")
+    s.add_argument("--days", type=int, default=3); s.set_defaults(f=cmd_mail)
 
     a = p.parse_args(argv)
     a.f(a)
