@@ -164,6 +164,31 @@ scoring:
     - betriebliche altersvorsorge
     - zeiterfassung
     - überstundenausgleich
+    - hybrid
+    - ergonom
+    - höhenverstellbar
+    - gesundheitsmanagement
+    - gesundheitsangebote
+    - betriebssport
+    - urban sports
+    - egym
+    - fitness
+  # Growth: roles where effort turns into learning and a next step
+  growth_words:
+    - mentoring
+    - mentor
+    - weiterbildung
+    - schulungen
+    - learning budget
+    - entwicklungsmöglichkeiten
+    - übernahme
+    - übernahmemöglichkeit
+    - festanstellung
+    - einstiegsprogramm
+    - trainee
+    - eigenverantwortlich
+    - eigene projekte
+    - abschlussarbeit möglich
   grind_words:
     - überdurchschnittliche einsatzbereitschaft
     - hohe belastbarkeit
@@ -179,6 +204,13 @@ scoring:
     - hustle
     - long hours
     - extremely fast-paced
+    - schichtarbeit
+    - schichtdienst
+    - nachtschicht
+    - rufbereitschaft
+    - on-call
+    - ausschließlich vor ort
+    - 100% vor ort
   good_hourly_wage: 18     # Werkstudent €/h considered good
   big_company_bonus: 15
   language_cross_bonus: 10   # specialist role that ALSO wants Chinese/Japanese

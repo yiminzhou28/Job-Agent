@@ -91,3 +91,11 @@ def test_hourly_wage():
     assert hourly_wage("30 Mitarbeitende") is None
     rich = rule_score(J("Werkstudent Data", desc="Wir zahlen 22 € pro Stunde"), CFG)
     assert "pay 22 €/h" in rich.score_reasons
+
+
+def test_growth_and_shift_work():
+    grow = rule_score(J("Werkstudent Data", desc="Mentoring, Weiterbildung und Übernahmemöglichkeit"), CFG)
+    shift = rule_score(J("Werkstudent Data", desc="Schichtarbeit und Rufbereitschaft"), CFG)
+    plain = rule_score(J("Werkstudent Data"), CFG)
+    assert grow.score > plain.score > shift.score
+    assert any(r.startswith("growth") for r in grow.score_reasons)

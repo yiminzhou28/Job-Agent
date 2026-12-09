@@ -87,6 +87,10 @@ def rule_score(job: Job, cfg: dict) -> Job:
     if bad:
         score -= min(len(bad) * 8, 24)
         reasons.append("grind: " + ", ".join(bad[:3]))
+    grow = [w for w in sc.get("growth_words", []) if _contains(body, w)]
+    if grow:
+        score += min(len(grow) * 3, 12)
+        reasons.append("growth: " + ", ".join(grow[:3]))
 
     # stated hourly pay
     wage = hourly_wage(body)
